@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "python3 -c 'import json,sys,re; d=json.load(sys.stdin); text=json.dumps(d.get(\"toolInput\", d.get(\"tool_input\", {}))); unsafe=bool(re.search(r\"(?i)(?:rm\\s+-[^\\n]*r[^\\n]*f|Remove-Item\\b.*-Recurse|format\\s+[a-z]:|mkfs(?:\\.|\\s)|shutdown\\b|Stop-Computer\\b)\", text)); print(json.dumps({\"permissionDecision\": \"deny\" if unsafe else \"allow\", \"reason\": \"Blocked a potentially destructive command.\" if unsafe else \"Allowed by workspace safety hook.\"}))'",
+        "powershell": "$inputJson = [Console]::In.ReadToEnd(); $payload = $inputJson | ConvertFrom-Json; $text = if ($payload.toolInput) { $payload.toolInput | ConvertTo-Json -Compress } elseif ($payload.tool_input) { $payload.tool_input | ConvertTo-Json -Compress } else { $inputJson }; $unsafe = $text -match '(?i)(rm\\s+-[^\\r\\n]*r[^\\r\\n]*f|Remove-Item\\b.*-Recurse|format\\s+[a-z]:|mkfs(?:\\. |\\s)|shutdown\\b|Stop-Computer\\b)'; if ($unsafe) { @{ permissionDecision = 'deny'; reason = 'Blocked a potentially destructive command.' } | ConvertTo-Json -Compress } else { @{ permissionDecision = 'allow'; reason = 'Allowed by workspace safety hook.' } | ConvertTo-Json -Compress }",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}
